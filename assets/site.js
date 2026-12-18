@@ -155,6 +155,7 @@ $('#gearPanel')?.addEventListener('click', e => {
   const f = e.target.closest('[data-fit]');
   if (!f) return;
   const v = +f.dataset.fit;
+  if (!$('#fit')) return;
   sport = v;
   $('#sportSeg')._set(`[data-sport="${v}"]`);
   fit();
@@ -438,6 +439,9 @@ let calcSeen = false;
 new IntersectionObserver(([e]) => { calcSeen = e.isIntersecting; if (calcSeen && !$('#toastLink').hidden) $('#toast').classList.remove('show'); }, { threshold: .25 }).observe($('#calc'));
 $('#toastLink').addEventListener('click', () => $('#toast').classList.remove('show'));
 
+/* ---------- Back to top: shows once the first screen is behind ---------- */
+new IntersectionObserver(([e]) => $('#toTop').classList.toggle('show', !e.isIntersecting && e.boundingClientRect.top < 0)).observe($('#tasks') || $('#top'));
+
 /* ---------- Fit helper ---------- */
 let sport = 0, lvl = 0;
 // Orientation ranges relative to height, cm: [from, to]
@@ -447,6 +451,7 @@ const FIT = [
 ];
 function setRangeFill(inp) { inp.style.setProperty('--p', ((inp.value - inp.min) / (inp.max - inp.min) * 100) + '%'); }
 function fit() {
+  if (!$('#fit')) return;
   const h = +$('#height').value, w = +$('#weight').value;
   $('#hOut').innerHTML = `${h}<small>см</small>`;
   $('#wOut').innerHTML = `${w}<small>кг</small>`;
@@ -466,7 +471,7 @@ function fit() {
     <p>Рост ${h} см, вес ${w} кг. ${type}</p>
     <p style="color:var(--muted);font-size:13.5px">Ростовку и допустимый вес нужно сверить с таблицей конкретной модели у специалиста.</p>`;
 }
-['height', 'weight'].forEach(id => { const el = $('#' + id); setRangeFill(el); el.addEventListener('input', () => { setRangeFill(el); fit(); }); });
+['height', 'weight'].forEach(id => { const el = $('#' + id); if (!el) return; setRangeFill(el); el.addEventListener('input', () => { setRangeFill(el); fit(); }); });
 
 /* ---------- Points ---------- */
 let svcOnly = false, openOnly = false, selected = 0;
@@ -616,8 +621,10 @@ if ($('#popular')) buildPopular();
 renderSvc();
 initSeg(periodSeg, b => setPeriod(+b.dataset.p, 'seg'));
 initSeg(modeSeg, b => setMode(+b.dataset.mode));
-initSeg($('#sportSeg'), b => { sport = +b.dataset.sport; fit(); });
-initSeg($('#lvlSeg'), b => { lvl = +b.dataset.lvl; fit(); });
+if ($('#fit')) {
+  initSeg($('#sportSeg'), b => { sport = +b.dataset.sport; fit(); });
+  initSeg($('#lvlSeg'), b => { lvl = +b.dataset.lvl; fit(); });
+}
 initSeg($('#ptSeg'), b => { svcOnly = b.dataset.svc === '1'; renderPoints(); show(selected); });
 $('#svcChips').addEventListener('click', e => {
   const c = e.target.closest('.chip'); if (!c) return;
